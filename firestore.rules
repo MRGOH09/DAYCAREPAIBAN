@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin' ||
+          (request.auth.token.email == "mrgoh09@gmail.com" && request.auth.token.email_verified == true));
+    }
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    function isValidUser(data) {
+      return hasRequiredFields(['id', 'name', 'email', 'role']) &&
+             data.id is string && data.name is string && data.email is string &&
+             data.role in ['Daycare老师', '教书老师', '助理', '助教', 'Admin'];
+    }
+    function isValidSchedule(data) {
+      return hasRequiredFields(['day', 'slotIndex', 'location', 'block', 'staffIds', 'studentCount']) &&
+             data.day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] &&
+             data.slotIndex is int && data.location in ['HM', 'PU'] &&
+             data.block is string && data.staffIds is list && data.studentCount is int;
+    }
+    function isValidLog(data) {
+      return hasRequiredFields(['timestamp', 'userId', 'userName', 'action']) &&
+             data.timestamp is string && data.userId is string &&
+             data.userName is string && data.action is string;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() && isValidSchedule(request.resource.data);
+      allow update: if isAdmin() && isValidSchedule(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && isValidLog(request.resource.data);
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

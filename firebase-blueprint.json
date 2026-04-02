@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User information and roles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["Daycare老师", "教书老师", "助理", "助教", "Admin"] },
+        "pal": { "type": "integer", "description": "Color palette index" }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
+    "Schedule": {
+      "title": "Schedule Entry",
+      "description": "A single slot in the timetable.",
+      "type": "object",
+      "properties": {
+        "day": { "type": "string", "enum": ["Mon", "Tue", "Wed", "Thu", "Fri"] },
+        "slotIndex": { "type": "integer" },
+        "location": { "type": "string", "enum": ["HM", "PU"] },
+        "block": { "type": "string" },
+        "staffIds": { "type": "array", "items": { "type": "string" } },
+        "studentCount": { "type": "integer" }
+      },
+      "required": ["day", "slotIndex", "location", "block", "staffIds", "studentCount"]
+    },
+    "Log": {
+      "title": "Activity Log",
+      "description": "History of changes.",
+      "type": "object",
+      "properties": {
+        "timestamp": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" }
+      },
+      "required": ["timestamp", "userId", "userName", "action"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": "Schedule",
+      "description": "Timetable entries."
+    },
+    "/logs/{logId}": {
+      "schema": "Log",
+      "description": "Activity history."
+    }
+  }
+}
